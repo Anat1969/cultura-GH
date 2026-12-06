@@ -81,7 +81,7 @@ const ArticleViewPage: React.FC = () => {
       <header className="container max-w-6xl px-4 pt-6">
         <Breadcrumbs
           items={[
-            { label: 'בית', to: '/' },
+            { label: 'פתיחה', to: '/open' },
             { label: 'ספרייה', to: '/library' },
             { label: d.spaceName },
           ]}

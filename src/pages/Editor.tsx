@@ -53,7 +53,7 @@ const EditorPage: React.FC = () => {
     if (!id) return;
     const a = getArticleById(id);
     if (!a) {
-      navigate('/');
+      navigate('/open');
       return;
     }
     setArticle(a);
@@ -172,7 +172,7 @@ const EditorPage: React.FC = () => {
 
   return (
     <div className="container max-w-3xl px-4 py-8">
-      <Breadcrumbs items={[{ label: 'בית', to: '/' }, { label: 'ספרייה', to: '/library' }, { label: 'עריכה' }]} />
+      <Breadcrumbs items={[{ label: 'פתיחה', to: '/open' }, { label: 'ספרייה', to: '/library' }, { label: 'עריכה' }]} />
 
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-fluid-lg font-heading font-bold text-primary">עריכת מאמר</h1>

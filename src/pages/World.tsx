@@ -53,7 +53,7 @@ const WorldPage: React.FC = () => {
 
   return (
     <div className="container max-w-6xl px-4 py-10">
-      <Breadcrumbs items={[{ label: 'בית', to: '/' }, { label: 'עולם' }]} />
+      <Breadcrumbs items={[{ label: 'פתיחה', to: '/open' }, { label: 'עולם' }]} />
       <motion.header initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
         <h1 className="text-fluid-lg font-heading font-bold text-primary">עולם המילים</h1>
         <p className="mt-1 max-w-2xl text-muted-foreground">

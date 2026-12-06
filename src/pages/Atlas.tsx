@@ -337,7 +337,7 @@ const AtlasPage: React.FC = () => {
     <div className="container max-w-6xl px-4 py-8">
       <Breadcrumbs
         items={[
-          { label: 'בית', to: '/' },
+          { label: 'פתיחה', to: '/open' },
           { label: 'אטלס', to: '/atlas' },
           ...(selected ? [{ label: selected }] : []),
         ]}

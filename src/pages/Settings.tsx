@@ -81,7 +81,7 @@ const SettingsPage: React.FC = () => {
 
   return (
     <div className="container max-w-2xl px-4 py-8">
-      <Breadcrumbs items={[{ label: 'בית', to: '/' }, { label: 'הגדרות' }]} />
+      <Breadcrumbs items={[{ label: 'פתיחה', to: '/open' }, { label: 'הגדרות' }]} />
 
       <motion.h1
         initial={{ opacity: 0, y: 20 }}
@@ -188,7 +188,7 @@ const SettingsPage: React.FC = () => {
           <li>הספרייה משותפת: מה שנוצר במכשיר אחד מופיע בשני.</li>
           <li>הריפו והטבלה ציבוריים — מה שנשמר בהם גלוי לכולם.</li>
           <li>
-            <Button variant="ghost" size="sm" onClick={() => navigate('/')}>
+            <Button variant="ghost" size="sm" onClick={() => navigate('/open')}>
               חזרה ליצירה
             </Button>
           </li>

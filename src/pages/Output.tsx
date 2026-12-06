@@ -42,7 +42,7 @@ const OutputPage: React.FC = () => {
 
   useEffect(() => {
     if (!concept) {
-      navigate('/', { replace: true });
+      navigate('/open', { replace: true });
       return;
     }
     if (started.current) return;
@@ -73,7 +73,7 @@ const OutputPage: React.FC = () => {
 
   return (
     <div className="container max-w-2xl px-4 py-12">
-      <Breadcrumbs items={[{ label: 'בית', to: '/' }, { label: concept }]} />
+      <Breadcrumbs items={[{ label: 'פתיחה', to: '/open' }, { label: concept }]} />
 
       <motion.h1
         initial={{ opacity: 0, y: 20 }}
@@ -91,7 +91,7 @@ const OutputPage: React.FC = () => {
             <Button variant="outline" asChild>
               <Link to="/settings">הגדרות</Link>
             </Button>
-            <Button variant="ghost" onClick={() => navigate('/')}>
+            <Button variant="ghost" onClick={() => navigate('/open')}>
               חזרה
             </Button>
           </div>
