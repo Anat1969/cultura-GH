@@ -547,10 +547,10 @@ const ConceptsGallery: React.FC<{ articles: Article[] }> = ({ articles }) => {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Input value={q} onChange={e => setQ(e.target.value)} placeholder="חיפוש מושג, תרבות או צורך" className="h-9 max-w-xs text-right" dir="rtl" />
         <a
-          href="#/print"
+          href="#/articles"
           className="bg-foreground px-4 py-2 text-sm font-bold text-background shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg"
         >
-          כל {articles.length} הכתבות כ-A4, להורדה
+          כל {articles.length} הכתבות במקום אחד
         </a>
       </div>
 

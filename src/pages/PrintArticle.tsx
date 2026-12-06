@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import Breadcrumbs from '@/components/Breadcrumbs';
 import FitImage from '@/components/FitImage';
 import { Flag } from '@/components/CultureMarks';
 import NeedIcon, { needColor } from '@/components/NeedIcon';
@@ -11,7 +12,12 @@ import { languageOf, ORDER_LABEL } from '@/data/languages';
 import { countryCode } from '@/data/geo';
 import { cultureOf, distinctArticles } from '@/lib/atlas';
 import { getArticles, syncArticlesFromSupabase } from '@/lib/storage';
-import { Article, practiceLabels } from '@/types/article';
+import { Article, HUMAN_NEEDS, practiceLabels } from '@/types/article';
+
+const needRank = (a: Article) => {
+  const i = (HUMAN_NEEDS as readonly string[]).indexOf(a.dimensions.humanNeed);
+  return i < 0 ? HUMAN_NEEDS.length : i;
+};
 
 const SITE = 'https://culturearch.vercel.app';
 const yearLabel = (y: number) => (y < 0 ? `${Math.abs(y)} לפנה״ס` : String(y));
@@ -274,8 +280,9 @@ const Sheet: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 const PrintArticlePage: React.FC = () => {
   const { id } = useParams();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const need = params.get('need');
+  const autoPrint = params.get('print') === '1';
   const [raw, setRaw] = useState<Article[]>(getArticles);
 
   useEffect(() => {
@@ -283,15 +290,43 @@ const PrintArticlePage: React.FC = () => {
   }, []);
 
   const all = useMemo(() => distinctArticles(raw), [raw]);
+  // One reading order for the whole collection: by need, then by name.
+  const ordered = useMemo(
+    () =>
+      // Same order as the articles page: the needs in their fixed order, then by name.
+      [...all].sort((a, b) => needRank(a) - needRank(b) || a.concept.localeCompare(b.concept, 'he')),
+    [all]
+  );
   const list = useMemo(() => {
     if (id) {
       const one = raw.find(a => a.id === id);
       return one ? [one] : [];
     }
-    return all
-      .filter(a => !need || a.dimensions.humanNeed === need)
-      .sort((a, b) => a.dimensions.humanNeed.localeCompare(b.dimensions.humanNeed, 'he') || a.concept.localeCompare(b.concept, 'he'));
-  }, [id, need, raw, all]);
+    return ordered.filter(a => !need || a.dimensions.humanNeed === need);
+  }, [id, need, raw, ordered]);
+  const at = id ? ordered.findIndex(a => a.id === id) : -1;
+  const prev = at > 0 ? ordered[at - 1] : undefined;
+  const next = at >= 0 && at < ordered.length - 1 ? ordered[at + 1] : undefined;
+
+  // "הורדה כ-PDF" from the articles page: open the print window once the images are in.
+  useEffect(() => {
+    if (!autoPrint || !list.length) return;
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      const imgs = [...document.querySelectorAll<HTMLImageElement>('.a4-sheet img')];
+      await Promise.all(imgs.map(i => (i.complete ? null : new Promise(r => { i.onload = i.onerror = r; }))));
+      if (cancelled) return;
+      const rest = new URLSearchParams(params);
+      rest.delete('print');
+      setParams(rest, { replace: true });
+      window.print();
+    }, 600);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoPrint, list.length]);
 
   const title = id ? list[0]?.concept : need ? `כתבות A4 - ${need}` : 'כתבות A4 - כל המושגים';
 
@@ -307,6 +342,15 @@ const PrintArticlePage: React.FC = () => {
 
   return (
     <div className="a4-page min-h-screen bg-muted/50 py-6">
+      <div className="container mb-5 max-w-4xl print:hidden">
+        <Breadcrumbs
+          items={[
+            { label: 'בית', to: '/' },
+            { label: 'כתבות', to: '/articles' },
+            ...(id && list[0] ? [{ label: list[0].concept }] : need ? [{ label: need }] : [{ label: 'כל הכתבות' }]),
+          ]}
+        />
+      </div>
       <div className="container mb-5 flex max-w-4xl flex-wrap items-center justify-between gap-3 print:hidden">
         <div>
           <h1 className="font-heading text-2xl font-bold">{title ?? 'כתבה לא נמצאה'}</h1>
@@ -320,10 +364,36 @@ const PrintArticlePage: React.FC = () => {
             הורדה והדפסה
           </Button>
           <Button variant="ghost" asChild>
-            <Link to={id ? `/article/${id}` : '/atlas?tab=concepts'}>{id ? 'לכתבה המלאה' : 'לאטלס'}</Link>
+            <Link to="/articles">לכל הכתבות</Link>
           </Button>
         </div>
       </div>
+
+      {id && (prev || next) && (
+        <nav className="container mb-5 flex max-w-4xl items-center justify-between gap-3 text-sm print:hidden" aria-label="מעבר בין כתבות">
+          {prev ? (
+            <Link to={`/print/${prev.id}`} className="inline-flex min-w-0 items-center gap-2 hover:underline">
+              <span aria-hidden>→</span>
+              <NeedIcon need={prev.dimensions.humanNeed} size={14} />
+              <span className="truncate">{prev.concept}</span>
+            </Link>
+          ) : (
+            <span />
+          )}
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {at + 1} מתוך {ordered.length}
+          </span>
+          {next ? (
+            <Link to={`/print/${next.id}`} className="inline-flex min-w-0 items-center gap-2 hover:underline">
+              <span className="truncate">{next.concept}</span>
+              <NeedIcon need={next.dimensions.humanNeed} size={14} />
+              <span aria-hidden>←</span>
+            </Link>
+          ) : (
+            <span />
+          )}
+        </nav>
+      )}
 
       {!list.length ? (
         <p className="py-20 text-center text-muted-foreground">טוען…</p>
