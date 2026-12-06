@@ -15,6 +15,8 @@ import SettingsPage from '@/pages/Settings';
 import AtlasPage from '@/pages/Atlas';
 import PrintArticlePage from './pages/PrintArticle';
 import ArticlesPage from './pages/Articles';
+import ComparePage from './pages/Compare';
+import CoverPage from './pages/Cover';
 import { retryPending } from '@/lib/storage';
 
 // The globe brings d3 and a world map; it loads only when the page is opened.
@@ -50,12 +52,15 @@ const App: React.FC = () => {
         <Header />
         <main key={String(ready)}>
           <Routes>
-            <Route path="/" element={<HomePage />} />
+            <Route path="/" element={<CoverPage />} />
+            <Route path="/open" element={<HomePage />} />
             <Route path="/generate" element={<OutputPage />} />
             <Route path="/article/:id" element={<ArticleViewPage />} />
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/atlas" element={<AtlasPage />} />
             <Route path="/articles" element={<ArticlesPage />} />
+            <Route path="/compare" element={<ComparePage />} />
+            <Route path="/compare/:need" element={<ComparePage />} />
             <Route path="/print" element={<PrintArticlePage />} />
             <Route path="/print/:id" element={<PrintArticlePage />} />
             <Route

@@ -56,7 +56,7 @@ const LibraryPage: React.FC = () => {
         >
           <h1 className="text-fluid-lg font-heading font-bold text-primary mb-4">המגזין ריק</h1>
           <p className="text-muted-foreground mb-8">צרי את מרחב התרבות הראשון כדי למלא אותו</p>
-          <Button size="lg" onClick={() => navigate('/')}>
+          <Button size="lg" onClick={() => navigate('/open')}>
             צור מרחב חדש
           </Button>
         </motion.div>
@@ -165,7 +165,7 @@ const LibraryPage: React.FC = () => {
           >
             {refreshing ? 'מרענן…' : 'רענן מהשרת'}
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => navigate('/')}>
+          <Button variant="ghost" size="sm" onClick={() => navigate('/open')}>
             חדש
           </Button>
         </div>

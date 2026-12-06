@@ -51,7 +51,7 @@ const ConceptBrowser: React.FC = () => {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center">
           <h1 className="text-fluid-lg font-heading font-bold text-primary mb-4">אין עדיין קונספטים</h1>
           <p className="text-muted-foreground mb-8">צור את מרחב התרבות הראשון שלך כדי להתחיל להשוות</p>
-          <Button size="lg" onClick={() => navigate('/')}>
+          <Button size="lg" onClick={() => navigate('/open')}>
             צור מרחב חדש
           </Button>
         </motion.div>
@@ -65,7 +65,7 @@ const ConceptBrowser: React.FC = () => {
     <div className="container max-w-6xl px-4 py-8">
       <Breadcrumbs
         items={[
-          { label: 'בית', to: '/' },
+          { label: 'פתיחה', to: '/open' },
           { label: 'קונספטים', to: `/concepts?mode=${mode}` },
           ...(selected ? [{ label: selected }] : []),
         ]}

@@ -7,7 +7,8 @@ import { Flag } from '@/components/CultureMarks';
 import NeedIcon, { needColor } from '@/components/NeedIcon';
 import Rich from '@/components/Rich';
 import { conceptImage } from '@/components/atlas/ConceptChip';
-import { cultureOf, distinctArticles } from '@/lib/atlas';
+import { ThemeGroup, cultureOf, distinctArticles } from '@/lib/atlas';
+import { compareTitle, orderedThemes } from '@/pages/Compare';
 import { matchesKeywords } from '@/lib/search';
 import { getArticles, syncArticlesFromSupabase } from '@/lib/storage';
 import { Article, HUMAN_NEEDS, articleLede } from '@/types/article';
@@ -72,9 +73,81 @@ const SheetCard: React.FC<{ article: Article }> = ({ article }) => {
   );
 };
 
+/** A comparison as a miniature sheet: the need, the counted headline, four faces, every flag. */
+const CompareGallery: React.FC<{ themes: ThemeGroup[] }> = ({ themes }) => (
+  <div className="space-y-6">
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <p className="max-w-2xl text-sm text-muted-foreground">
+        כל כתבה מניחה זו לצד זו את התרבויות שעונות על אותו צורך: <strong className="text-foreground">המשותף לכולן</strong>,
+        מה כל אחת מדגישה, מה רק היא מביאה, ואיפה הן נפרדות.
+      </p>
+      <Link
+        to="/compare?print=1"
+        className="bg-foreground px-4 py-2.5 text-sm font-bold text-background shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg"
+      >
+        הורדת כל {themes.length} ההשוואות כקובץ אחד
+      </Link>
+    </div>
+    <div className="grid min-w-0 grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+      {themes.map(g => {
+        const color = needColor(g.need);
+        const faces = g.articles.filter(a => conceptImage(a)).slice(0, 4);
+        const href = `/compare/${encodeURIComponent(g.need)}`;
+        return (
+          <div key={g.need} className="group min-w-0">
+            <Link
+              to={href}
+              className="flex aspect-[210/297] flex-col overflow-hidden bg-white p-[7%] text-neutral-900 shadow-[0_10px_30px_-14px_hsl(0_0%_0%/0.45)] transition-all duration-200 group-hover:-translate-y-1 group-hover:shadow-[0_20px_40px_-16px_hsl(0_0%_0%/0.5)]"
+              aria-label={compareTitle(g)}
+            >
+              <span className="flex items-center justify-between border-b border-neutral-900 pb-1 text-[9px]">
+                <span className="font-bold">כתבת השוואה</span>
+                <span className="flex items-center gap-1 font-bold" style={{ color }}>
+                  <NeedIcon need={g.need} size={11} title={false} />
+                  {g.need}
+                </span>
+              </span>
+              <span className="mt-[6%] flex items-center gap-2" style={{ color }}>
+                <NeedIcon need={g.need} size={30} title={false} />
+                <span className="font-heading text-2xl font-bold leading-none">{g.need}</span>
+              </span>
+              <span className="mt-1 text-[11px] font-bold">
+                {g.cultures.length} תרבויות · {g.articles.length} תשובות
+              </span>
+              <span className="mt-[6%] grid grid-cols-2 gap-1">
+                {faces.map(a => (
+                  <FitImage key={a.id} src={conceptImage(a)!} alt="" className="aspect-square w-full" />
+                ))}
+              </span>
+              <span className="mt-auto flex flex-wrap gap-1 pt-2">
+                {g.cultures.map(c => {
+                  const a = g.articles.find(x => cultureOf(x) === c)!;
+                  return <Flag key={c} article={a} />;
+                })}
+              </span>
+            </Link>
+            <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+              <Link to={href} className="font-bold hover:underline">
+                קריאה
+              </Link>
+              <Link to={`${href}?print=1`} className="text-muted-foreground hover:text-foreground hover:underline">
+                הורדה כ-PDF
+              </Link>
+              <Link to={`/atlas?tab=theme&key=${encodeURIComponent(g.need)}`} className="text-muted-foreground hover:text-foreground hover:underline">
+                באטלס
+              </Link>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+);
+
 const ArticlesPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const need = params.get('need');
+  const view: 'compare' | 'concepts' = params.get('view') === 'concepts' ? 'concepts' : 'compare';
   const [q, setQ] = useState('');
   const [raw, setRaw] = useState<Article[]>(getArticles);
 
@@ -101,16 +174,49 @@ const ArticlesPage: React.FC = () => {
     .sort((a, b) => a.concept.localeCompare(b.concept, 'he'));
 
   const groups = needs.map(n => ({ ...n, list: shown.filter(a => a.dimensions.humanNeed === n.need) })).filter(g => g.list.length);
-  const setNeed = (n: string | null) => setParams(n ? { need: n } : {});
+  const setNeed = (n: string | null) => setParams(n ? { view: 'concepts', need: n } : { view: 'concepts' });
+  const themes = useMemo(() => orderedThemes(all), [all]);
   const printAll = `/print?print=1${need ? `&need=${encodeURIComponent(need)}` : ''}`;
 
   return (
     <div className="container max-w-6xl px-4 py-8">
-      <Breadcrumbs items={[{ label: 'בית', to: '/' }, { label: 'כתבות', to: '/articles' }, ...(need ? [{ label: need }] : [])]} />
+      <Breadcrumbs items={[{ label: 'פתיחה', to: '/open' }, { label: 'כתבות', to: '/articles' }, ...(need ? [{ label: need }] : [])]} />
 
+      <h1 className="mb-2 font-heading text-fluid-lg font-bold">כתבות</h1>
+      <p className="mb-6 max-w-2xl text-muted-foreground">
+        שני סוגי כתבות, כל אחת על דף <strong className="text-foreground">A4</strong> אחד, לקריאה, להורדה ולהדפסה.
+      </p>
+
+      {/* Two kinds of article: across cultures, and one concept deep */}
+      <nav className="mb-8 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2" aria-label="סוג הכתבות">
+        {[
+          { id: 'compare', label: 'השוואה בין תרבויות', count: themes.length, lead: 'צורך אנושי אחד, וכל התרבויות שעונות עליו: מה משותף, ובמה כל אחת שונה.' },
+          { id: 'concepts', label: 'מושג אחד, דף אחד', count: all.length, lead: 'מילה אחת לעומק: מקור, לשון, אותו צורך אצל אחרים, והגשר לישראל.' },
+        ].map(t => (
+          <button
+            key={t.id}
+            onClick={() => setParams({ view: t.id })}
+            aria-pressed={view === t.id}
+            className={`p-4 text-right shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${
+              view === t.id ? 'bg-foreground text-background shadow-md' : 'bg-card'
+            }`}
+          >
+            <span className="flex items-baseline justify-between gap-2">
+              <span className="font-heading text-lg font-bold">{t.label}</span>
+              <span className={`text-sm ${view === t.id ? 'opacity-80' : 'text-muted-foreground'}`}>{t.count} כתבות</span>
+            </span>
+            <span className={`mt-1 block text-xs leading-relaxed ${view === t.id ? 'opacity-80' : 'text-muted-foreground'}`}>{t.lead}</span>
+          </button>
+        ))}
+      </nav>
+
+      {view === 'compare' ? (
+        <CompareGallery themes={themes} />
+      ) : (
+      <>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <h1 className="font-heading text-fluid-lg font-bold">כתבות: מושג אחד, דף אחד</h1>
+          <h2 className="font-heading text-2xl font-bold">מושג אחד, דף אחד</h2>
           <p className="mt-2 text-muted-foreground">
             כל מושג בספרייה מקבל כתבה על דף <strong className="text-foreground">A4</strong> אחד: המילה ומקורה, הלשון, אותו
             צורך בתרבויות אחרות, השורש העתיק והגשר לישראל.
@@ -175,6 +281,8 @@ const ArticlesPage: React.FC = () => {
             </section>
           ))}
         </div>
+      )}
+      </>
       )}
     </div>
   );

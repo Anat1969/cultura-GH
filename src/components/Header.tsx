@@ -11,11 +11,11 @@ const Header: React.FC = () => {
     path === '/concepts'
       ? location.pathname.startsWith('/concept')
       : path === '/articles'
-        ? location.pathname === '/articles' || location.pathname.startsWith('/print')
+        ? /^\/(articles|print|compare)/.test(location.pathname)
         : location.pathname === path;
 
   const links = [
-    { to: '/', label: 'בית' },
+    { to: '/open', label: 'פתיחה' },
     { to: '/articles', label: 'כתבות' },
     { to: '/library', label: 'ספרייה' },
     { to: '/concepts', label: 'קונספטים' },

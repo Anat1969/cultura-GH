@@ -149,3 +149,19 @@ html.motion-fallback #root [style*="height: 0"] {
     box-shadow: none !important;
   }
 }
+
+/* The cover (/): the field of type drifts, each new word arrives softly. */
+@keyframes cover-drift {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.cover-drift { animation: cover-drift 140s linear infinite; }
+.cover-drift-rev { animation: cover-drift 180s linear infinite reverse; }
+@keyframes cover-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.cover-in { animation: cover-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .cover-drift, .cover-drift-rev, .cover-in { animation: none; }
+}

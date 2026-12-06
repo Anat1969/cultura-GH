@@ -14,7 +14,7 @@ import { cultureOf, distinctArticles } from '@/lib/atlas';
 import { getArticles, syncArticlesFromSupabase } from '@/lib/storage';
 import { Article, HUMAN_NEEDS, practiceLabels } from '@/types/article';
 
-const needRank = (a: Article) => {
+export const needRank = (a: Article) => {
   const i = (HUMAN_NEEDS as readonly string[]).indexOf(a.dimensions.humanNeed);
   return i < 0 ? HUMAN_NEEDS.length : i;
 };
@@ -258,7 +258,7 @@ export const A4Article: React.FC<{ article: Article; all: Article[] }> = ({ arti
 };
 
 /** Scales the sheet down to the screen width; on paper it prints at full size. */
-const Sheet: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const Sheet: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [scale, setScale] = useState(1);
   useEffect(() => {
     const fit = () => setScale(Math.min(1, (window.innerWidth - 24) / 794));
@@ -345,7 +345,7 @@ const PrintArticlePage: React.FC = () => {
       <div className="container mb-5 max-w-4xl print:hidden">
         <Breadcrumbs
           items={[
-            { label: 'בית', to: '/' },
+            { label: 'פתיחה', to: '/open' },
             { label: 'כתבות', to: '/articles' },
             ...(id && list[0] ? [{ label: list[0].concept }] : need ? [{ label: need }] : [{ label: 'כל הכתבות' }]),
           ]}
