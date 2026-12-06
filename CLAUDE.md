@@ -65,3 +65,8 @@ Anat's app: the logo "אד' ענת שטיבלמן A&I".
 
 ## Language of every reply (2026-11-02)
 Every message to Anat is in Hebrew: replies, progress lines, reports from scheduled tasks and notification handling alike. English only inside code, commands and commit messages. Anat had to say "עברית תמיד!" after a run of English status messages.
+
+## Atlas: icon, flag, image, A4 (Anat, 2026-12-06)
+- Every English (or any) image prompt is preceded by its Hebrew essence in one sentence (`PromptWithEssence` in `src/components/PromptStudio.tsx`; article frames use `framePromptEssence`, atlas distillations `visual.distill`).
+- Every concept carries a minimalist line icon of its human need in that need's own hue (`src/components/NeedIcon.tsx`, twelve evenly spaced hues; the icon is the legend), its image and its flag (`ConceptChip`). Every culture shows its flag (`CultureName`).
+- Every concept has a printable article on one A4 sheet, the wide cultural view: word, origin, language, the same need in five other cultures, ARCHITAIP root, practice, bridge to Israel, levels of knowledge in the footer. `/print/:id`, `/print?need=`, `/print` for all; "שמירה כ-PDF" downloads it. The atlas opens on the "כל המושגים" tab.

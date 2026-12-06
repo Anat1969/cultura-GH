@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { CopyPrompt } from '@/components/PromptStudio';
+import { CopyPrompt, PromptWithEssence } from '@/components/PromptStudio';
 import { AtlasEntry, AtlasKind, Visual, loadEntry, saveEntry, uploadAtlasImage } from '@/lib/atlas';
 
 interface Props<T extends { visual: Visual }> {
@@ -165,10 +165,7 @@ function DistillPanel<T extends { visual: Visual }>({ kind, entryKey, title, bas
           <div className="grid min-w-0 gap-5 lg:grid-cols-2">
             <div className="min-w-0 space-y-3 border border-border bg-background/60 p-4">
               <h4 className="text-sm font-bold text-accent">המחשה</h4>
-              <p className="text-sm leading-relaxed">{data.visual.distill}</p>
-              <pre className="max-h-48 overflow-auto whitespace-pre-wrap bg-muted/60 p-3 font-body text-sm leading-relaxed" dir="auto">
-                {data.visual.prompt}
-              </pre>
+              <PromptWithEssence essence={data.visual.distill || title} prompt={data.visual.prompt} />
               <CopyPrompt text={data.visual.prompt} label="העתק פרומפט למידג'רני" />
             </div>
 
