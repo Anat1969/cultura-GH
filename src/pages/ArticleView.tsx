@@ -228,7 +228,8 @@ const ArticleViewPage: React.FC = () => {
 
         <motion.footer {...fade(0.3)} className="flex flex-wrap items-center justify-center gap-3 pt-4">
           <SaveStatus id={article.id} className="basis-full text-center" />
-          <Button onClick={() => navigate(`/edit/${article.id}`)}>עריכה</Button>
+          <Button onClick={() => navigate(`/print/${article.id}`)}>כתבת A4 להורדה</Button>
+          <Button variant="outline" onClick={() => navigate(`/edit/${article.id}`)}>עריכה</Button>
           <Button
             variant="outline"
             onClick={() => {

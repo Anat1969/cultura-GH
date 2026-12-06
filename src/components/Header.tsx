@@ -8,10 +8,15 @@ const Header: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const isActive = (path: string) =>
-    path === '/concepts' ? location.pathname.startsWith('/concept') : location.pathname === path;
+    path === '/concepts'
+      ? location.pathname.startsWith('/concept')
+      : path === '/articles'
+        ? location.pathname === '/articles' || location.pathname.startsWith('/print')
+        : location.pathname === path;
 
   const links = [
     { to: '/', label: 'בית' },
+    { to: '/articles', label: 'כתבות' },
     { to: '/library', label: 'ספרייה' },
     { to: '/concepts', label: 'קונספטים' },
     { to: '/world', label: 'עולם' },
