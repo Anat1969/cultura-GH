@@ -109,3 +109,43 @@ html.motion-fallback #root [style*="opacity"] {
 html.motion-fallback #root [style*="height: 0"] {
   height: auto !important;
 }
+
+/* A4 sheets (/print): on screen a scaled page, on paper one concept per sheet. */
+@page {
+  size: A4;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  body * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body:has(.a4-page) header.sticky,
+  body:has(.a4-page) ai-menu {
+    display: none !important;
+  }
+  .a4-page {
+    padding: 0 !important;
+    background: #fff !important;
+  }
+  .a4-frame {
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 !important;
+    break-after: page;
+    page-break-after: always;
+  }
+  .a4-frame:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  .a4-scale {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+}

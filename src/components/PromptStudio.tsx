@@ -34,6 +34,41 @@ export const CopyPrompt: React.FC<{ text: string; label?: string }> = ({
   );
 };
 
+const firstClause = (t: string) => (t || '').split(/[.;\n]/)[0].trim();
+
+/**
+ * The Hebrew essence of an English image prompt, in one sentence, so Anat
+ * reads what the picture is about before the prompt that makes it.
+ * Built from the article's own fields, not invented.
+ */
+export function framePromptEssence(article: Article, frame: Frame): string {
+  const d = article.dimensions;
+  const o = d.origin;
+  if (frame === 'exterior') {
+    const place = o.place || o.culture;
+    const where = firstClause(d.practice.where);
+    return `${article.concept} במקום שבו נולד${place ? `, ${place}` : ''}${where ? `: ${where}` : ''}.`;
+  }
+  const space = d.spaceName ? `${d.spaceName}: ` : '';
+  return `${space}מרחב בית בישראל שמגלם את ${article.concept}${o.literal ? `, ${o.literal}` : ''}.`;
+}
+
+/** A prompt always comes after its Hebrew essence: first the idea, then the instruction. */
+export const PromptWithEssence: React.FC<{ essence: string; prompt: string; ltr?: boolean }> = ({ essence, prompt, ltr }) => (
+  <div className="space-y-2">
+    <p className="border-r-2 border-foreground pr-3 text-sm font-bold leading-relaxed">
+      <span className="ml-1 font-normal text-muted-foreground">המהות:</span>
+      {essence}
+    </p>
+    <p
+      dir={ltr ? 'ltr' : 'auto'}
+      className={`max-h-48 select-all overflow-auto whitespace-pre-wrap bg-muted/60 p-3 leading-relaxed ${ltr ? 'font-mono text-xs' : 'text-sm'}`}
+    >
+      {prompt}
+    </p>
+  </div>
+);
+
 interface SlotProps {
   url: string | null;
   kind: MediaKind;
@@ -143,9 +178,9 @@ const PromptStudio: React.FC<PromptStudioProps> = ({ article, frame, onChange })
         <CopyPrompt text={prompt} />
       </div>
 
-      <p dir="ltr" className="mb-4 select-all rounded bg-muted p-2 font-mono text-xs leading-relaxed">
-        {prompt}
-      </p>
+      <div className="mb-4">
+        <PromptWithEssence essence={framePromptEssence(article, frame)} prompt={prompt} ltr />
+      </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Slot

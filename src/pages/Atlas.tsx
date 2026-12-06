@@ -7,6 +7,11 @@ import Breadcrumbs from '@/components/Breadcrumbs';
 import DataTable, { Column } from '@/components/atlas/DataTable';
 import DistillPanel from '@/components/atlas/DistillPanel';
 import DiscoverPanel from '@/components/atlas/DiscoverPanel';
+import ConceptChip, { CultureName, conceptImage, flagCodes } from '@/components/atlas/ConceptChip';
+import FitImage from '@/components/FitImage';
+import NeedIcon, { needColor } from '@/components/NeedIcon';
+import { Flag, Gloss } from '@/components/CultureMarks';
+import { HUMAN_NEEDS } from '@/types/article';
 import {
   CultureDistillation,
   CultureProfile,
@@ -24,9 +29,14 @@ import {
 import { getArticles, syncArticlesFromSupabase } from '@/lib/storage';
 import { Article } from '@/types/article';
 
-type Tab = 'theme' | 'culture' | 'discover';
+type Tab = 'concepts' | 'theme' | 'culture' | 'discover';
 
 const TABS: { id: Tab; label: string; lead: string }[] = [
+  {
+    id: 'concepts',
+    label: 'כל המושגים',
+    lead: 'כל מושג עם התמונה, האייקון של הצורך והדגל. ולכל אחד כתבה מודפסת על דף A4.',
+  },
   {
     id: 'theme',
     label: 'חפיפות לפי נושא',
@@ -52,8 +62,9 @@ const Tile: React.FC<{
   meta: string;
   sub?: string;
   bar?: number;
+  flag?: string;
   onClick: () => void;
-}> = ({ active, saved, title, meta, sub, bar, onClick }) => (
+}> = ({ active, saved, title, meta, sub, bar, flag, onClick }) => (
   <button
     onClick={onClick}
     aria-pressed={active}
@@ -62,7 +73,9 @@ const Tile: React.FC<{
     }`}
   >
     <span className="flex items-baseline justify-between gap-2">
-      <span className="truncate font-heading font-bold">{title}</span>
+      <span className="min-w-0 truncate font-heading font-bold">
+        <CultureName name={title} code={flag} />
+      </span>
       <span className="shrink-0 text-xs text-muted-foreground">{meta}</span>
     </span>
     {sub && <span className="mt-1 block truncate text-xs text-muted-foreground">{sub}</span>}
@@ -89,7 +102,7 @@ const List: React.FC<{ items: string[]; ordered?: boolean }> = ({ items, ordered
 const AtlasPage: React.FC = () => {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const tab: Tab = (['theme', 'culture', 'discover'] as Tab[]).includes(params.get('tab') as Tab)
+  const tab: Tab = (['concepts', 'theme', 'culture', 'discover'] as Tab[]).includes(params.get('tab') as Tab)
     ? (params.get('tab') as Tab)
     : 'theme';
   const selected = params.get('key');
@@ -109,6 +122,8 @@ const AtlasPage: React.FC = () => {
   const articles = useMemo(() => distinctArticles(raw), [raw]);
   const themes = useMemo(() => themeGroups(articles), [articles]);
   const profiles = useMemo(() => cultureProfiles(articles), [articles]);
+  const flags = useMemo(() => flagCodes(articles), [articles]);
+  const byConcept = useMemo(() => new Map(articles.map(a => [a.concept, a])), [articles]);
 
   const go = (t: Tab, key?: string | null) => {
     const next: Record<string, string> = { tab: t };
@@ -117,20 +132,48 @@ const AtlasPage: React.FC = () => {
   };
 
   const theme = tab === 'theme' ? themes.find(t => t.need === selected) ?? null : null;
-  const profile = tab !== 'theme' ? profiles.find(p => p.culture === selected) ?? null : null;
+  const profile = tab === 'culture' || tab === 'discover' ? profiles.find(p => p.culture === selected) ?? null : null;
 
   // ---------- Theme tables ----------
 
   const overviewColumns: Column<ThemeGroup>[] = [
-    { key: 'need', label: 'צורך', text: g => g.need, className: 'font-bold' },
+    {
+      key: 'need',
+      label: 'צורך',
+      text: g => g.need,
+      className: 'font-bold whitespace-nowrap',
+      render: g => (
+        <span className="inline-flex items-center gap-2">
+          <NeedIcon need={g.need} />
+          {g.need}
+        </span>
+      ),
+    },
     { key: 'count', label: 'תרבויות', text: g => String(g.cultures.length).padStart(3, '0'), render: g => g.cultures.length },
-    { key: 'cultures', label: 'אילו תרבויות', text: g => g.cultures.join(', ') },
+    {
+      key: 'cultures',
+      label: 'אילו תרבויות',
+      text: g => g.cultures.join(', '),
+      render: g => (
+        <span className="flex flex-wrap gap-x-3 gap-y-1">
+          {g.cultures.map(c => (
+            <CultureName key={c} name={c} code={flags.get(c)} />
+          ))}
+        </span>
+      ),
+    },
     { key: 'concepts', label: 'מושגים', text: g => g.articles.map(a => a.concept).join(', '), hidden: true },
   ];
 
   const themeColumns: Column<Article>[] = [
-    { key: 'culture', label: 'תרבות', text: a => cultureOf(a), className: 'whitespace-nowrap font-bold' },
-    { key: 'concept', label: 'מושג', text: a => a.concept },
+    {
+      key: 'culture',
+      label: 'תרבות',
+      text: a => cultureOf(a),
+      className: 'whitespace-nowrap font-bold',
+      render: a => <CultureName name={cultureOf(a)} code={flags.get(cultureOf(a))} />,
+    },
+    { key: 'concept', label: 'מושג', text: a => a.concept, render: a => <ConceptChip article={a} /> },
     {
       key: 'script',
       label: 'כתב מקור',
@@ -142,12 +185,33 @@ const AtlasPage: React.FC = () => {
     { key: 'where', label: 'איך זה נראה במרחב', text: a => a.dimensions.practice.where },
     { key: 'space', label: 'שם המרחב', text: a => a.dimensions.spaceName, hidden: true },
     { key: 'lede', label: 'בשורה אחת', text: a => a.dimensions.lede, hidden: true },
+    {
+      key: 'a4',
+      label: 'כתבה',
+      text: () => 'A4',
+      render: a => <A4Link id={a.id} />,
+    },
   ];
 
   type ThemeRow = ThemeDistillation['rows'][number];
   const themeDistillColumns: Column<ThemeRow>[] = [
-    { key: 'culture', label: 'תרבות', text: r => r.culture, className: 'whitespace-nowrap font-bold' },
-    { key: 'concept', label: 'מושג', text: r => r.concept },
+    {
+      key: 'culture',
+      label: 'תרבות',
+      text: r => r.culture,
+      className: 'whitespace-nowrap font-bold',
+      render: r => <CultureName name={r.culture} code={flags.get(r.culture)} />,
+    },
+    {
+      key: 'concept',
+      label: 'מושג',
+      text: r => r.concept,
+      render: r => {
+        // The model writes "מא (Ma)"; the library holds "מא".
+        const a = byConcept.get(r.concept) ?? articles.find(x => r.concept.startsWith(x.concept));
+        return a ? <ConceptChip article={a} /> : r.concept;
+      },
+    },
     { key: 'emphasis', label: 'מה היא מדגישה', text: r => r.emphasis },
     { key: 'mechanism', label: 'איך זה פועל', text: r => r.mechanism },
     { key: 'space', label: 'תרגום למרחב', text: r => r.space },
@@ -177,8 +241,33 @@ const AtlasPage: React.FC = () => {
     : [];
 
   const cultureColumns: Column<NeedRow>[] = [
-    { key: 'need', label: 'צורך', text: r => r.need, className: 'font-bold whitespace-nowrap' },
-    { key: 'own', label: `המושג ב${profile?.culture ?? ''}`, text: r => r.own.map(a => a.concept).join(', ') },
+    {
+      key: 'need',
+      label: 'צורך',
+      text: r => r.need,
+      className: 'font-bold whitespace-nowrap',
+      render: r => (
+        <span className="inline-flex items-center gap-2">
+          <NeedIcon need={r.need} />
+          {r.need}
+        </span>
+      ),
+    },
+    {
+      key: 'own',
+      label: `המושג ב${profile?.culture ?? ''}`,
+      text: r => r.own.map(a => a.concept).join(', '),
+      render: r => (
+        <span className="flex flex-col gap-1.5">
+          {r.own.map(a => (
+            <span key={a.id} className="flex items-center gap-2">
+              <ConceptChip article={a} link />
+              <A4Link id={a.id} />
+            </span>
+          ))}
+        </span>
+      ),
+    },
     {
       key: 'count',
       label: 'תרבויות נוספות',
@@ -192,6 +281,13 @@ const AtlasPage: React.FC = () => {
       key: 'others',
       label: 'מקבילות בתרבויות אחרות',
       text: r => r.others.map(a => `${a.concept} (${cultureOf(a)})`).join(', '),
+      render: r => (
+        <span className="flex flex-wrap gap-x-4 gap-y-1.5">
+          {r.others.map(a => (
+            <ConceptChip key={a.id} article={a} link />
+          ))}
+        </span>
+      ),
     },
   ];
 
@@ -221,6 +317,7 @@ const AtlasPage: React.FC = () => {
             active={p.culture === selected}
             saved={tab === 'culture' && saved.has(atlasId('culture', p.culture))}
             title={p.culture}
+            flag={flags.get(p.culture)}
             meta={`${p.articles.length} מושגים`}
             sub={p.needs.join(' · ')}
             bar={tab === 'culture' ? p.rarity : undefined}
@@ -258,7 +355,7 @@ const AtlasPage: React.FC = () => {
         ומתעדכנות איתה. הזיקוקים נכתבים על ידי Gemini מתוך המושגים שבספרייה: הם כלי חשיבה, לא מחקר אתנוגרפי.
       </p>
 
-      <nav className="mb-8 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3" aria-label="לשוניות האטלס">
+      <nav className="mb-8 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4" aria-label="לשוניות האטלס">
         {TABS.map(t => (
           <button
             key={t.id}
@@ -275,6 +372,8 @@ const AtlasPage: React.FC = () => {
           </button>
         ))}
       </nav>
+
+      {tab === 'concepts' && <ConceptsGallery articles={articles} />}
 
       {tab === 'theme' && (
         <div className="space-y-8">
@@ -405,6 +504,109 @@ const AtlasPage: React.FC = () => {
           )}
         </div>
       )}
+    </div>
+  );
+};
+
+const CultureLine: React.FC<{ article: Article }> = ({ article }) => (
+  <span className="inline-flex items-center gap-1.5">
+    <Flag article={article} />
+    {cultureOf(article)}
+  </span>
+);
+
+/** The way into a concept's printable sheet. */
+const A4Link: React.FC<{ id: string }> = ({ id }) => (
+  <a
+    href={`#/print/${id}`}
+    onClick={e => e.stopPropagation()}
+    title="כתבה על דף A4 אחד, להורדה ולהדפסה"
+    className="inline-flex shrink-0 items-center bg-muted px-1.5 py-0.5 font-mono text-[11px] font-bold shadow-sm transition-all hover:-translate-y-px hover:bg-foreground hover:text-background"
+  >
+    A4
+  </a>
+);
+
+/**
+ * Every concept, grouped by the need it answers. The image first, the title
+ * under it; the need's icon and colour are the legend; the flag says where.
+ */
+const ConceptsGallery: React.FC<{ articles: Article[] }> = ({ articles }) => {
+  const [q, setQ] = useState('');
+  const shown = articles.filter(a =>
+    matchesKeywords(
+      [a.concept, a.dimensions.origin.script, a.dimensions.origin.transliteration, a.dimensions.origin.literal, cultureOf(a), a.dimensions.humanNeed].join(' '),
+      q
+    )
+  );
+  const needs = [...HUMAN_NEEDS, ...new Set(articles.map(a => a.dimensions.humanNeed).filter(n => !(HUMAN_NEEDS as readonly string[]).includes(n)))];
+  const groups = needs.map(n => ({ need: n, list: shown.filter(a => a.dimensions.humanNeed === n) })).filter(g => g.list.length);
+
+  return (
+    <div className="space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Input value={q} onChange={e => setQ(e.target.value)} placeholder="חיפוש מושג, תרבות או צורך" className="h-9 max-w-xs text-right" dir="rtl" />
+        <a
+          href="#/print"
+          className="bg-foreground px-4 py-2 text-sm font-bold text-background shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg"
+        >
+          כל {articles.length} הכתבות כ-A4, להורדה
+        </a>
+      </div>
+
+      {/* The legend: the twelve needs, their icon and colour */}
+      <div className="flex flex-wrap gap-x-4 gap-y-2 text-xs" aria-label="מקרא הצרכים">
+        {groups.map(g => (
+          <a key={g.need} href={`#need-${g.need}`} className="inline-flex items-center gap-1.5 hover:underline" style={{ color: needColor(g.need) }}>
+            <NeedIcon need={g.need} size={16} />
+            <span className="font-bold">{g.need}</span>
+            <span className="text-muted-foreground">{g.list.length}</span>
+          </a>
+        ))}
+      </div>
+
+      {groups.map(g => (
+        <section key={g.need} id={`need-${g.need}`} className="scroll-mt-24 space-y-3">
+          <h2 className="flex items-center gap-2 font-heading text-xl font-bold" style={{ color: needColor(g.need) }}>
+            <NeedIcon need={g.need} size={22} />
+            {g.need}
+            <a href={`#/print?need=${encodeURIComponent(g.need)}`} className="mr-2 font-body text-xs font-normal text-muted-foreground underline-offset-2 hover:underline">
+              הכתבות של {g.need} כ-A4
+            </a>
+          </h2>
+          <div className="grid min-w-0 grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {g.list.map(a => {
+              const img = conceptImage(a);
+              return (
+                <div key={a.id} className="group min-w-0">
+                  <a href={`#/article/${a.id}`} className="block">
+                    {img ? (
+                      <FitImage src={img} alt={a.concept} className="aspect-square w-full transition-transform group-hover:-translate-y-0.5" />
+                    ) : (
+                      <div className="flex aspect-square w-full items-center justify-center bg-muted text-3xl" dir="auto">
+                        {a.dimensions.origin.script}
+                      </div>
+                    )}
+                  </a>
+                  <div className="mt-2 flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1.5 font-bold">
+                        <NeedIcon need={a.dimensions.humanNeed} size={16} />
+                        <span className="truncate">{a.concept}</span>
+                      </p>
+                      <Gloss text={a.dimensions.origin.literal} className="line-clamp-2" />
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        <CultureLine article={a} />
+                      </p>
+                    </div>
+                    <A4Link id={a.id} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </div>
   );
 };

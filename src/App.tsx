@@ -13,6 +13,7 @@ import ConceptBrowser from '@/pages/ConceptBrowser';
 import EditorPage from '@/pages/Editor';
 import SettingsPage from '@/pages/Settings';
 import AtlasPage from '@/pages/Atlas';
+import PrintArticlePage from './pages/PrintArticle';
 import { retryPending } from '@/lib/storage';
 
 // The globe brings d3 and a world map; it loads only when the page is opened.
@@ -53,6 +54,8 @@ const App: React.FC = () => {
             <Route path="/article/:id" element={<ArticleViewPage />} />
             <Route path="/library" element={<LibraryPage />} />
             <Route path="/atlas" element={<AtlasPage />} />
+            <Route path="/print" element={<PrintArticlePage />} />
+            <Route path="/print/:id" element={<PrintArticlePage />} />
             <Route
               path="/world"
               element={
