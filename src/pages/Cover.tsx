@@ -157,7 +157,11 @@ const CoverPage: React.FC = () => {
       vision: 'יש מילים שאין להן תרגום, **ויש להן מקום**.',
       goal: `לקרוא **${all.length}** מילים מ-**${cultures}** תרבויות, להבין במה הן שונות, ולתרגם כל אחת למרחב חי בישראל.`,
       open: { label: 'פתיחה', href: '#/open' },
-      video: null,
+      video: {
+        src: `${import.meta.env.BASE_URL}video/cover-film.mp4`,
+        poster: `${import.meta.env.BASE_URL}video/cover-film-poster.jpg`,
+        caption: 'דקה אחת: ממילה אחת אל מרחב חי. קול: Gemini, מוזיקה מקורית.',
+      },
       share: { title: 'CultureArch · מרחבי תרבות', text: 'יש מילים שאין להן תרגום, ויש להן מקום.' },
       credit: 'השראה: המילון האטימולוגי, וטקסט הקיר במוזיאון.',
       palette: { ink: '#141414', paper: '#ffffff', accent: '#3a3a3a', marker: '#FFE45C' },
