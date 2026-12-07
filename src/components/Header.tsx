@@ -11,7 +11,7 @@ const Header: React.FC = () => {
     path === '/concepts'
       ? location.pathname.startsWith('/concept')
       : path === '/articles'
-        ? /^\/(articles|print|compare)/.test(location.pathname)
+        ? /^\/(articles|print|compare|portrait)/.test(location.pathname)
         : location.pathname === path;
 
   const links = [

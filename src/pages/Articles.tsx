@@ -7,7 +7,8 @@ import { Flag } from '@/components/CultureMarks';
 import NeedIcon, { needColor } from '@/components/NeedIcon';
 import Rich from '@/components/Rich';
 import { conceptImage } from '@/components/atlas/ConceptChip';
-import { ThemeGroup, cultureOf, distinctArticles } from '@/lib/atlas';
+import { CultureProfile, ThemeGroup, cultureOf, distinctArticles } from '@/lib/atlas';
+import { orderedProfiles, portraitTitle } from '@/pages/Portrait';
 import { compareTitle, orderedThemes } from '@/pages/Compare';
 import { matchesKeywords } from '@/lib/search';
 import { getArticles, syncArticlesFromSupabase } from '@/lib/storage';
@@ -144,10 +145,71 @@ const CompareGallery: React.FC<{ themes: ThemeGroup[] }> = ({ themes }) => (
   </div>
 );
 
+/** A culture portrait as a miniature sheet: flag, name, counts, its words' faces. */
+const PortraitGallery: React.FC<{ profiles: CultureProfile[] }> = ({ profiles }) => (
+  <div className="space-y-6">
+    <div className="flex flex-wrap items-end justify-between gap-4">
+      <p className="max-w-2xl text-sm text-muted-foreground">
+        כל דיוקן קורא תרבות אחת מול כל שאר הספרייה: <strong className="text-foreground">המהות</strong>, שלוש חתימות, ההבדל
+        המכריע בכל צורך, ומה חסר לה.
+      </p>
+      <Link
+        to="/portrait?print=1"
+        className="bg-foreground px-4 py-2.5 text-sm font-bold text-background shadow-md transition-all hover:-translate-y-0.5 hover:shadow-lg"
+      >
+        הורדת כל {profiles.length} הדיוקנאות כקובץ אחד
+      </Link>
+    </div>
+    <div className="grid min-w-0 grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
+      {profiles.map(p => {
+        const faces = p.articles.filter(a => conceptImage(a)).slice(0, 4);
+        const href = `/portrait/${encodeURIComponent(p.culture)}`;
+        return (
+          <div key={p.culture} className="group min-w-0">
+            <Link
+              to={href}
+              className="flex aspect-[210/297] flex-col overflow-hidden bg-white p-[7%] text-neutral-900 shadow-[0_10px_30px_-14px_hsl(0_0%_0%/0.45)] transition-all duration-200 group-hover:-translate-y-1 group-hover:shadow-[0_20px_40px_-16px_hsl(0_0%_0%/0.5)]"
+              aria-label={portraitTitle(p)}
+            >
+              <span className="flex items-center justify-between border-b border-neutral-900 pb-1 text-[9px]">
+                <span className="font-bold">דיוקן תרבות</span>
+                <Flag article={p.articles[0]} />
+              </span>
+              <span className="mt-[6%] truncate font-heading text-xl font-bold leading-tight">{p.culture}</span>
+              <span className="mt-1 text-[11px] font-bold">
+                {p.articles.length} מושגים · {p.needs.length} צרכים
+              </span>
+              <span className="mt-[6%] grid grid-cols-2 gap-1">
+                {faces.map(a => (
+                  <FitImage key={a.id} src={conceptImage(a)!} alt="" className="aspect-square w-full" />
+                ))}
+              </span>
+              <span className="mt-auto flex flex-wrap gap-1.5 pt-2">
+                {p.needs.map(n => (
+                  <NeedIcon key={n} need={n} size={13} />
+                ))}
+              </span>
+            </Link>
+            <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+              <Link to={href} className="font-bold hover:underline">
+                קריאה
+              </Link>
+              <Link to={`${href}?print=1`} className="text-muted-foreground hover:text-foreground hover:underline">
+                הורדה כ-PDF
+              </Link>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+);
+
 const ArticlesPage: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const need = params.get('need');
-  const view: 'compare' | 'concepts' = params.get('view') === 'concepts' ? 'concepts' : 'compare';
+  const view: 'compare' | 'portrait' | 'concepts' =
+    params.get('view') === 'concepts' ? 'concepts' : params.get('view') === 'portrait' ? 'portrait' : 'compare';
   const [q, setQ] = useState('');
   const [raw, setRaw] = useState<Article[]>(getArticles);
 
@@ -176,6 +238,7 @@ const ArticlesPage: React.FC = () => {
   const groups = needs.map(n => ({ ...n, list: shown.filter(a => a.dimensions.humanNeed === n.need) })).filter(g => g.list.length);
   const setNeed = (n: string | null) => setParams(n ? { view: 'concepts', need: n } : { view: 'concepts' });
   const themes = useMemo(() => orderedThemes(all), [all]);
+  const profiles = useMemo(() => orderedProfiles(all), [all]);
   const printAll = `/print?print=1${need ? `&need=${encodeURIComponent(need)}` : ''}`;
 
   return (
@@ -184,13 +247,14 @@ const ArticlesPage: React.FC = () => {
 
       <h1 className="mb-2 font-heading text-fluid-lg font-bold">כתבות</h1>
       <p className="mb-6 max-w-2xl text-muted-foreground">
-        שני סוגי כתבות, כל אחת על דף <strong className="text-foreground">A4</strong> אחד, לקריאה, להורדה ולהדפסה.
+        שלושה סוגי כתבות, כל אחת על דף <strong className="text-foreground">A4</strong> אחד, לקריאה, להורדה ולהדפסה.
       </p>
 
       {/* Two kinds of article: across cultures, and one concept deep */}
-      <nav className="mb-8 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2" aria-label="סוג הכתבות">
+      <nav className="mb-8 grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3" aria-label="סוג הכתבות">
         {[
           { id: 'compare', label: 'השוואה בין תרבויות', count: themes.length, lead: 'צורך אנושי אחד, וכל התרבויות שעונות עליו: מה משותף, ובמה כל אחת שונה.' },
+          { id: 'portrait', label: 'דיוקן תרבות', count: profiles.length, lead: 'תרבות אחת מול כל האחרות: המהות, החתימות, וההבדל המכריע בכל צורך.' },
           { id: 'concepts', label: 'מושג אחד, דף אחד', count: all.length, lead: 'מילה אחת לעומק: מקור, לשון, אותו צורך אצל אחרים, והגשר לישראל.' },
         ].map(t => (
           <button
@@ -212,6 +276,8 @@ const ArticlesPage: React.FC = () => {
 
       {view === 'compare' ? (
         <CompareGallery themes={themes} />
+      ) : view === 'portrait' ? (
+        <PortraitGallery profiles={profiles} />
       ) : (
       <>
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
