@@ -16,6 +16,7 @@ import AtlasPage from '@/pages/Atlas';
 import PrintArticlePage from './pages/PrintArticle';
 import ArticlesPage from './pages/Articles';
 import ComparePage from './pages/Compare';
+import PortraitPage from './pages/Portrait';
 import CoverPage from './pages/Cover';
 import { retryPending } from '@/lib/storage';
 
@@ -60,6 +61,8 @@ const App: React.FC = () => {
             <Route path="/atlas" element={<AtlasPage />} />
             <Route path="/articles" element={<ArticlesPage />} />
             <Route path="/compare" element={<ComparePage />} />
+            <Route path="/portrait" element={<PortraitPage />} />
+            <Route path="/portrait/:culture" element={<PortraitPage />} />
             <Route path="/compare/:need" element={<ComparePage />} />
             <Route path="/print" element={<PrintArticlePage />} />
             <Route path="/print/:id" element={<PrintArticlePage />} />

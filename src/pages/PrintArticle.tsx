@@ -207,10 +207,11 @@ export const A4Article: React.FC<{ article: Article; all: Article[] }> = ({ arti
           </dl>
         </div>
         <div className="min-w-0">
-          <Label color={civ?.color}>השורש העתיק</Label>
+          <Label>השורש העתיק</Label>
           {civ ? (
             <>
-              <p className="font-bold" style={{ color: civ.color }}>
+              <p className="font-bold">
+                <span className="ml-1.5 inline-block h-2.5 w-2.5 align-middle" style={{ background: civ.color }} aria-hidden />
                 {civ.name}: {civ.archetype}
               </p>
               <p className="line-clamp-4 text-[8.5pt]">{civ.insight}</p>
